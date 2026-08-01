@@ -1,0 +1,25 @@
+# Python
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Environment files
+.env
+backend/.env
+frontend/.env
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Uploads and AI files
+backend/uploads/
+backend/vector_store/
+*.joblib
+
+# VS Code
+.vscode/
+.env
+backend/.env
