@@ -135,30 +135,7 @@ http://127.0.0.1:8000/redoc
 
 ---
 
-## 📸 Screenshots
 
-> Add screenshots here
-
-- Login Page
-- Dashboard
-- Lead Management
-- Customer Management
-- AI Email Generator
-- Swagger Documentation
-
----
-
-## 🚀 Future Enhancements
-
-- 📅 Meeting Scheduler
-- 📈 Sales Pipeline (Kanban Board)
-- 🤖 AI Chat Assistant
-- 📧 Automated Follow-up Emails
-- 📱 Mobile Responsive UI
-- ☁️ Docker Deployment
-- ☁️ AWS Deployment
-
----
 
 ## 💡 Why This Project?
 
