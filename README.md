@@ -147,8 +147,8 @@ Managing customer relationships manually can be time-consuming. This CRM platfor
 
 **Santhosh M**
 
-📧 your-email@example.com
+📧 your-santhosh530d@gmail.com
 
-💼 LinkedIn: https://linkedin.com/in/your-linkedin
+💼 LinkedIn: https://www.linkedin.com/in/santhoshm-dev/
 
 ⭐ If you found this project useful, consider giving it a star!
