@@ -1,0 +1,194 @@
+.kanban-page {
+    padding: 30px;
+    min-height: 100vh;
+}
+
+.kanban-header {
+    margin-bottom: 25px;
+}
+
+.kanban-header h1 {
+    margin: 0;
+    font-size: 28px;
+}
+
+.kanban-header p {
+    margin-top: 8px;
+    color: #6b7280;
+}
+
+
+/* Kanban board */
+
+.kanban-board {
+    display: flex;
+    gap: 20px;
+    overflow-x: auto;
+    padding-bottom: 20px;
+}
+
+
+/* Column */
+
+.kanban-column {
+    width: 280px;
+    min-width: 280px;
+    min-height: 550px;
+
+    background: #e9ebef;
+
+    border-radius: 12px;
+
+    padding: 15px;
+
+    transition: 0.2s;
+}
+
+.column-over {
+    background: #dfe5f5;
+}
+
+
+/* Column header */
+
+.column-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    margin-bottom: 15px;
+}
+
+.column-header h2 {
+    margin: 0;
+
+    font-size: 16px;
+
+    color: #374151;
+}
+
+.column-header span {
+    background: white;
+
+    padding: 4px 9px;
+
+    border-radius: 20px;
+
+    font-size: 12px;
+
+    font-weight: bold;
+}
+
+
+/* Lead card */
+
+.lead-card {
+    background: white;
+
+    border-radius: 10px;
+
+    padding: 15px;
+
+    margin-bottom: 12px;
+
+    border: 1px solid #e5e7eb;
+
+    box-shadow:
+        0 2px 5px rgba(0, 0, 0, 0.05);
+
+    cursor: grab;
+
+    user-select: none;
+}
+
+.lead-card:active {
+    cursor: grabbing;
+}
+
+.lead-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.lead-card-header h3 {
+    margin: 0;
+
+    font-size: 15px;
+
+    color: #111827;
+}
+
+.lead-card-header span {
+    font-size: 11px;
+
+    color: #9ca3af;
+}
+
+.company {
+    margin: 8px 0 0;
+
+    font-size: 13px;
+
+    color: #4b5563;
+}
+
+.job-title {
+    margin: 4px 0 0;
+
+    font-size: 12px;
+
+    color: #6b7280;
+}
+
+.email {
+    margin: 8px 0;
+
+    font-size: 11px;
+
+    color: #9ca3af;
+}
+
+.lead-card-footer {
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    margin-top: 12px;
+
+    padding-top: 10px;
+
+    border-top: 1px solid #f0f0f0;
+
+    font-size: 12px;
+}
+
+.lead-card-footer span:first-child {
+    font-weight: bold;
+
+    color: #111827;
+}
+
+.lead-card-footer span:last-child {
+    color: #6b7280;
+}
+
+
+/* Loading */
+
+.loading {
+    padding: 40px;
+
+    font-size: 18px;
+}
+
+
+/* Error */
+
+.error {
+    padding: 40px;
+
+    color: #dc2626;
+}

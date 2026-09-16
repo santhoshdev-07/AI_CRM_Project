@@ -136,4 +136,4 @@ def update_lead_stage(
     
     db.commit()
     db.refresh(lead)
-    return lead    
+    return lead

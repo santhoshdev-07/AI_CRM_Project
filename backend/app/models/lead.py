@@ -10,7 +10,7 @@ from app.database import Base
 
 class LeadStage(str, Enum):
     NEW = "NEW"
-    QUALIFIED = ""
+    QUALIFIED = "QUALIFIED"
     PROPOSAL = "PROPOSAL"
     WON = "WON"
     LOST = "LOST"
