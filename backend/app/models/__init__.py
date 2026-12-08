@@ -4,6 +4,8 @@ from app.models.follow_up import (
     FollowUpPriority,
     FollowUpStatus,
 )
+from app.models.user import User
+from app.models.crm import Contact, Note, Activity
 
 __all__ = [
     "Lead",
@@ -12,4 +14,5 @@ __all__ = [
     "FollowUp",
     "FollowUpPriority",
     "FollowUpStatus",
+    "User", "Contact", "Note", "Activity",
 ]

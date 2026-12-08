@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.follow_up import (
     FollowUpPriority,
@@ -28,6 +28,13 @@ class FollowUpUpdate(BaseModel):
     due_date: datetime | None = None
     priority: FollowUpPriority | None = None
     status: FollowUpStatus | None = None
+
+    @field_validator("lead_id", "title", "due_date", "priority", "status")
+    @classmethod
+    def required_values_cannot_be_null(cls, value):
+        if value is None:
+            raise ValueError("This field cannot be null")
+        return value
 
 
 class LeadBasicResponse(BaseModel):

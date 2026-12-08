@@ -1,0 +1,4 @@
+export default function SettingsPage({ onLogout }) {
+  const user = JSON.parse(localStorage.getItem("crm_user") || "{}");
+  return <><div className="page-heading"><div><p className="eyebrow">PREFERENCES</p><h1>Settings</h1><p className="muted">Your account and workspace configuration.</p></div></div><section className="panel"><h2>Account</h2><dl className="detail-list"><div><dt>Name</dt><dd>{user.full_name||"—"}</dd></div><div><dt>Email</dt><dd>{user.email||"—"}</dd></div><div><dt>Session security</dt><dd>JWT access token</dd></div></dl><button className="button" onClick={onLogout}>Sign out</button></section><section className="panel"><h2>AI email generation</h2><p className="muted">Email drafting requires a Gemini API key configured on the backend. Drafts are editable and are never sent automatically.</p><p className="muted">API reference: <a href="http://127.0.0.1:8000/docs" target="_blank" rel="noreferrer">OpenAPI documentation ↗</a></p></section></>;
+}

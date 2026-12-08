@@ -16,3 +16,4 @@ class DashboardResponse(BaseModel):
     overdue_followups: int
 
     pipeline_value: float
+    conversion_rate: float

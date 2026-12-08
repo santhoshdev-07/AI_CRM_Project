@@ -11,6 +11,9 @@ from app.models.follow_up import (
     FollowUpStatus,
 )
 from app.models.lead import Lead
+from app.models.user import User
+from app.models.crm import Activity
+from app.security import get_current_user
 from app.schemas.follow_up import (
     FollowUpCreate,
     FollowUpResponse,
@@ -24,19 +27,20 @@ router = APIRouter(
     tags=["Follow-ups"],
 )
 
-@router.post("")
+@router.post("", response_model=FollowUpResponse, status_code=status.HTTP_201_CREATED)
 def create_follow_up(
     follow_up_data: FollowUpCreate,
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
-    lead = db.get(Lead, follow_up_data.lead_id)
-    
+    lead = db.scalar(select(Lead).where(Lead.id == follow_up_data.lead_id, Lead.user_id == user.id))
+
     if lead is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Lead not found.",
         )
-    
+
     new_follow_up = FollowUp(
         lead_id = follow_up_data.lead_id,
         title = follow_up_data.title,
@@ -45,20 +49,21 @@ def create_follow_up(
         priority = follow_up_data.priority,
         status = follow_up_data.status,
     )
-    
+
     db.add(new_follow_up)
+    db.add(Activity(lead_id=lead.id, kind="FOLLOW_UP_CREATED", message=f"Follow-up created: {new_follow_up.title}"))
     db.commit()
     db.refresh(new_follow_up)
-    
-   
+
+
     return (
         db.query(FollowUp)
         .options(joinedload(FollowUp.lead))
         .filter(FollowUp.id == new_follow_up.id)
         .first()
-    )   
-    
-    
+    )
+
+
 @router.get(
     "",
     response_model=list[FollowUpResponse],
@@ -72,10 +77,11 @@ def get_follow_ups(
     lead_id: int | None = Query(default=None, gt=0),
     overdue: bool = False,
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
     query = (
         db.query(FollowUp)
-        .options(joinedload(FollowUp.lead))
+        .join(Lead).filter(Lead.user_id == user.id).options(joinedload(FollowUp.lead))
     )
 
     if follow_up_status is not None:
@@ -101,7 +107,7 @@ def get_follow_ups(
             FollowUp.status != FollowUpStatus.COMPLETED,
         )
 
-    return query.order_by(FollowUp.due_date.asc()).all()    
+    return query.order_by(FollowUp.due_date.asc()).all()
 
 @router.get(
     "/summary",
@@ -109,33 +115,34 @@ def get_follow_ups(
 )
 def get_follow_up_summary(
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
     current_time = datetime.now(timezone.utc)
 
     total = db.scalar(
-        select(func.count(FollowUp.id))
+        select(func.count(FollowUp.id)).join(Lead).where(Lead.user_id == user.id)
     ) or 0
 
     pending = db.scalar(
-        select(func.count(FollowUp.id)).where(
+        select(func.count(FollowUp.id)).join(Lead).where(Lead.user_id == user.id,
             FollowUp.status == FollowUpStatus.PENDING
         )
     ) or 0
 
     in_progress = db.scalar(
-        select(func.count(FollowUp.id)).where(
+        select(func.count(FollowUp.id)).join(Lead).where(Lead.user_id == user.id,
             FollowUp.status == FollowUpStatus.IN_PROGRESS
         )
     ) or 0
 
     completed = db.scalar(
-        select(func.count(FollowUp.id)).where(
+        select(func.count(FollowUp.id)).join(Lead).where(Lead.user_id == user.id,
             FollowUp.status == FollowUpStatus.COMPLETED
         )
     ) or 0
 
     overdue = db.scalar(
-        select(func.count(FollowUp.id)).where(
+        select(func.count(FollowUp.id)).join(Lead).where(Lead.user_id == user.id,
             FollowUp.due_date < current_time,
             FollowUp.status != FollowUpStatus.COMPLETED,
         )
@@ -155,27 +162,28 @@ def get_follow_up_summary(
         "overdue": overdue,
         "progress_percentage": progress_percentage,
     }
-   
+
 @router.get(
     "/overdue",
     response_model=list[FollowUpResponse],
 )
 def get_overdue_follow_ups(
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
     current_time = datetime.now(timezone.utc)
 
     return (
         db.query(FollowUp)
-        .options(joinedload(FollowUp.lead))
+        .join(Lead).filter(Lead.user_id == user.id).options(joinedload(FollowUp.lead))
         .filter(
             FollowUp.due_date < current_time,
             FollowUp.status != FollowUpStatus.COMPLETED,
         )
         .order_by(FollowUp.due_date.asc())
         .all()
-    )   
-    
+    )
+
 @router.get(
     "/{follow_up_id}",
     response_model=FollowUpResponse,
@@ -183,11 +191,12 @@ def get_overdue_follow_ups(
 def get_follow_up(
     follow_up_id: int,
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
     follow_up = (
         db.query(FollowUp)
         .options(joinedload(FollowUp.lead))
-        .filter(FollowUp.id == follow_up_id)
+        .join(Lead).filter(FollowUp.id == follow_up_id, Lead.user_id == user.id)
         .first()
     )
 
@@ -197,7 +206,7 @@ def get_follow_up(
             detail="Follow-up not found",
         )
 
-    return follow_up  
+    return follow_up
 
 @router.patch(
     "/{follow_up_id}",
@@ -207,8 +216,9 @@ def update_follow_up(
     follow_up_id: int,
     follow_up_data: FollowUpUpdate,
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
-    follow_up = db.get(FollowUp, follow_up_id)
+    follow_up = db.scalar(select(FollowUp).join(Lead).where(FollowUp.id == follow_up_id, Lead.user_id == user.id))
 
     if follow_up is None:
         raise HTTPException(
@@ -221,7 +231,7 @@ def update_follow_up(
     )
 
     if "lead_id" in update_data:
-        lead = db.get(Lead, update_data["lead_id"])
+        lead = db.scalar(select(Lead).where(Lead.id == update_data["lead_id"], Lead.user_id == user.id))
 
         if lead is None:
             raise HTTPException(
@@ -241,7 +251,7 @@ def update_follow_up(
         .filter(FollowUp.id == follow_up.id)
         .first()
     )
-    
+
 @router.patch(
     "/{follow_up_id}/complete",
     response_model=FollowUpResponse,
@@ -249,8 +259,9 @@ def update_follow_up(
 def complete_follow_up(
     follow_up_id: int,
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
-    follow_up = db.get(FollowUp, follow_up_id)
+    follow_up = db.scalar(select(FollowUp).join(Lead).where(FollowUp.id == follow_up_id, Lead.user_id == user.id))
 
     if follow_up is None:
         raise HTTPException(
@@ -259,6 +270,7 @@ def complete_follow_up(
         )
 
     follow_up.status = FollowUpStatus.COMPLETED
+    db.add(Activity(lead_id=follow_up.lead_id, kind="FOLLOW_UP_COMPLETED", message=f"Follow-up completed: {follow_up.title}"))
 
     db.commit()
     db.refresh(follow_up)
@@ -268,8 +280,8 @@ def complete_follow_up(
         .options(joinedload(FollowUp.lead))
         .filter(FollowUp.id == follow_up.id)
         .first()
-    )    
-  
+    )
+
 @router.delete(
     "/{follow_up_id}",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -277,8 +289,9 @@ def complete_follow_up(
 def delete_follow_up(
     follow_up_id: int,
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
-    follow_up = db.get(FollowUp, follow_up_id)
+    follow_up = db.scalar(select(FollowUp).join(Lead).where(FollowUp.id == follow_up_id, Lead.user_id == user.id))
 
     if follow_up is None:
         raise HTTPException(
@@ -289,7 +302,7 @@ def delete_follow_up(
     db.delete(follow_up)
     db.commit()
 
-    return None    
+    return None
 
 @router.get(
     "/{lead_id}/follow-ups",
@@ -298,8 +311,9 @@ def delete_follow_up(
 def get_lead_follow_ups(
     lead_id: int,
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
-    lead = db.get(Lead, lead_id)
+    lead = db.scalar(select(Lead).where(Lead.id == lead_id, Lead.user_id == user.id))
 
     if lead is None:
         raise HTTPException(
@@ -314,7 +328,3 @@ def get_lead_follow_ups(
         .order_by(FollowUp.due_date.asc())
         .all()
     )
-
-  
-    
-    

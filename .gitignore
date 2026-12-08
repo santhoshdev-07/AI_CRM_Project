@@ -19,6 +19,9 @@ frontend/dist/
 backend/uploads/
 backend/vector_store/
 *.joblib
+*.db
+*.sqlite
+*.sqlite3
 
 # VS Code
 .vscode/

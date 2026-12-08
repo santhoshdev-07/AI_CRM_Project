@@ -1,11 +1,12 @@
-﻿from datetime import datetime
+from datetime import datetime
 from enum import Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from sqlalchemy import DateTime, Enum as SqlEnum, Float, String, Text
+from sqlalchemy import DateTime, Enum as SqlEnum, Float, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
+from app.timeutils import utcnow_naive
 
 
 class LeadStage(str, Enum):
@@ -24,8 +25,10 @@ class LeadPriority(str, Enum):
 
 class Lead(Base):
     __tablename__ = "leads"
+    __table_args__ = (UniqueConstraint("user_id", "email", name="uq_lead_user_email"),)
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
 
     name: Mapped[str] = mapped_column(
         String(100),
@@ -33,14 +36,13 @@ class Lead(Base):
     )
 
     company_name: Mapped[str | None] = mapped_column(
-        String(150),
+        String(254),
         nullable=True,
     )
 
     email: Mapped[str | None] = mapped_column(
         String(150),
         nullable=True,
-        unique=True,
         index=True,
     )
 
@@ -89,14 +91,14 @@ class Lead(Base):
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=datetime.utcnow,
+        default=utcnow_naive,
         nullable=False,
     )
 
     updated_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=datetime.utcnow,
-        onupdate=datetime.utcnow,
+        default=utcnow_naive,
+        onupdate=utcnow_naive,
         nullable=False,
     )
     follow_ups = relationship(
@@ -104,4 +106,7 @@ class Lead(Base):
         back_populates="lead",
         cascade="all, delete-orphan",
     )
-    
+    owner = relationship("User", back_populates="leads")
+    contacts = relationship("Contact", back_populates="lead", cascade="all, delete-orphan")
+    lead_notes = relationship("Note", back_populates="lead", cascade="all, delete-orphan")
+    activities = relationship("Activity", back_populates="lead", cascade="all, delete-orphan", order_by="Activity.created_at.desc()")

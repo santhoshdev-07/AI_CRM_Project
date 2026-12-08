@@ -1,6 +1,6 @@
 ﻿from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.models.lead import LeadPriority, LeadStage
 
@@ -35,6 +35,13 @@ class LeadUpdate(BaseModel):
     priority: LeadPriority | None = None
     deal_value: float | None = Field(default=None, ge=0)
     notes: str | None = None
+
+    @field_validator("name", "stage", "priority", "deal_value")
+    @classmethod
+    def required_values_cannot_be_null(cls, value):
+        if value is None:
+            raise ValueError("This field cannot be null")
+        return value
 
 
 class LeadResponse(LeadBase):

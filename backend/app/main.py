@@ -3,13 +3,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.database import Base, engine, get_db
-from app.models import FollowUp, Lead
+from app.database import get_db
 from app.routers.follow_up import router as follow_ups_router
 from app.routers.leads import router as leads_router
 from app.routers.dashboard import router as dashboard_router
+from app.routers.auth import router as auth_router
+from app.routers.crm import router as crm_router
+from app.config import settings
 
-Base.metadata.create_all(bind=engine)
 
 
 app = FastAPI(
@@ -20,9 +21,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:5173",
-        "http://localhost:5174",
-        "http://localhost:5175",
+        settings.frontend_origin,
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -33,6 +32,8 @@ app.add_middleware(
 app.include_router(leads_router)
 app.include_router(follow_ups_router)
 app.include_router(dashboard_router)
+app.include_router(auth_router)
+app.include_router(crm_router)
 
 
 
@@ -50,6 +51,6 @@ def database_health(
     result = db.execute(text("SELECT 1"))
 
     return {
-        "status": "PostgreSQL connected successfully",
+        "status": "Database connected successfully",
         "result": result.scalar(),
     }

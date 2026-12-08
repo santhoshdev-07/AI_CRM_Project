@@ -8,6 +8,9 @@ from app.database import get_db
 from app.models.lead import Lead
 from app.models.follow_up import FollowUp, FollowUpStatus
 from app.schemas.dashboard import DashboardResponse
+from app.models.user import User
+from app.security import get_current_user
+from app.models.lead import LeadStage
 
 
 router = APIRouter(
@@ -22,6 +25,7 @@ router = APIRouter(
 )
 def get_dashboard(
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
 
     # -------------------------
@@ -29,42 +33,42 @@ def get_dashboard(
     # -------------------------
 
     total_leads = (
-        db.query(func.count(Lead.id))
+        db.query(func.count(Lead.id)).filter(Lead.user_id == user.id)
         .scalar()
         or 0
     )
 
     new_leads = (
         db.query(func.count(Lead.id))
-        .filter(Lead.stage == "NEW")
+        .filter(Lead.user_id == user.id, Lead.stage == LeadStage.NEW)
         .scalar()
         or 0
     )
 
     qualified_leads = (
         db.query(func.count(Lead.id))
-        .filter(Lead.stage == "QUALIFIED")
+        .filter(Lead.user_id == user.id, Lead.stage == LeadStage.QUALIFIED)
         .scalar()
         or 0
     )
 
     proposal_sent = (
         db.query(func.count(Lead.id))
-        .filter(Lead.stage == "PROPOSAL")
+        .filter(Lead.user_id == user.id, Lead.stage == LeadStage.PROPOSAL)
         .scalar()
         or 0
     )
 
     won_leads = (
         db.query(func.count(Lead.id))
-        .filter(Lead.stage == "WON")
+        .filter(Lead.user_id == user.id, Lead.stage == LeadStage.WON)
         .scalar()
         or 0
     )
 
     lost_leads = (
         db.query(func.count(Lead.id))
-        .filter(Lead.stage == "LOST")
+        .filter(Lead.user_id == user.id, Lead.stage == LeadStage.LOST)
         .scalar()
         or 0
     )
@@ -74,14 +78,14 @@ def get_dashboard(
     # -------------------------
 
     total_followups = (
-        db.query(func.count(FollowUp.id))
+        db.query(func.count(FollowUp.id)).join(Lead).filter(Lead.user_id == user.id)
         .scalar()
         or 0
     )
 
     pending_followups = (
         db.query(func.count(FollowUp.id))
-        .filter(
+        .join(Lead).filter(Lead.user_id == user.id,
             FollowUp.status == FollowUpStatus.PENDING
         )
         .scalar()
@@ -90,7 +94,7 @@ def get_dashboard(
 
     completed_followups = (
         db.query(func.count(FollowUp.id))
-        .filter(
+        .join(Lead).filter(Lead.user_id == user.id,
             FollowUp.status == FollowUpStatus.COMPLETED
         )
         .scalar()
@@ -105,7 +109,7 @@ def get_dashboard(
 
     overdue_followups = (
         db.query(func.count(FollowUp.id))
-        .filter(
+        .join(Lead).filter(Lead.user_id == user.id,
             FollowUp.due_date < current_time,
             FollowUp.status != FollowUpStatus.COMPLETED,
         )
@@ -118,7 +122,7 @@ def get_dashboard(
     # -------------------------
 
     pipeline_value = (
-        db.query(func.sum(Lead.deal_value))
+        db.query(func.sum(Lead.deal_value)).filter(Lead.user_id == user.id)
         .scalar()
         or 0
     )
@@ -142,4 +146,5 @@ def get_dashboard(
         "overdue_followups": overdue_followups,
 
         "pipeline_value": pipeline_value,
+        "conversion_rate": round((won_leads / total_leads) * 100, 2) if total_leads else 0,
     }
